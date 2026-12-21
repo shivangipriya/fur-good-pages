@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fur Good Pages — turn one animal into a fundraiser</title>
+<style>
+  :root{
+    --ink:#1b1a17; --muted:#6b6560; --line:#e6e0d8; --bg:#fbf8f4; --card:#fff;
+    --accent:#b3402f; --accent-ink:#fff; --good:#2f6b4f; --warn:#9a6b12;
+    --radius:14px; --pad:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  }
+  .wrap{max-width:420px;margin:0 auto;padding:var(--pad) var(--pad) 96px}
+  header.top{display:flex;align-items:center;gap:10px;margin:4px 0 18px}
+  .logo{width:34px;height:34px;border-radius:10px;background:var(--accent);color:#fff;
+        display:grid;place-items:center;font-weight:700;font-size:15px;flex:0 0 auto}
+  h1{font-size:19px;margin:0;line-height:1.2}
+  .sub{color:var(--muted);font-size:13px;margin:2px 0 0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+        padding:14px;margin:0 0 14px}
+  label{display:block;font-size:13px;font-weight:600;margin:0 0 5px;color:#3d3833}
+  input,select,textarea{width:100%;font:inherit;color:inherit;background:#fff;
+        border:1px solid var(--line);border-radius:10px;padding:11px 12px;min-height:44px}
+  textarea{min-height:120px;max-height:420px;resize:none;overflow:auto}
+  .field.scrollable textarea{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 22px),transparent)}
+  .row{display:flex;gap:10px}
+  .row>*{flex:1;min-width:0}
+  .field{margin:0 0 12px}
+  .photo-drop{border:1.5px dashed #cfc6ba;border-radius:12px;padding:14px;text-align:center;
+        color:var(--muted);font-size:13px;background:#fffdfa}
+  .photo-drop img{max-width:100%;border-radius:10px;display:block;margin:0 auto 8px}
+  .cta{position:fixed;left:0;right:0;bottom:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));
+        background:linear-gradient(to top,var(--bg) 70%,rgba(251,248,244,0))}
+  .cta button{width:100%;max-width:420px;margin:0 auto;display:block;background:var(--accent);
+        color:var(--accent-ink);border:0;border-radius:12px;padding:15px;font:inherit;font-weight:700;
+        font-size:16px;min-height:50px}
+  .score-card{display:none}
+  .score-head{display:flex;align-items:baseline;gap:10px}
+  .bandnum{font-size:30px;font-weight:800;line-height:1.1}
+  .band{font-size:13px;font-weight:700;padding:4px 9px;border-radius:999px}
+  .band.low{background:#fdeceb;color:#a3271a}
+  .band.fair{background:#fdf3e0;color:var(--warn)}
+  .band.strong{background:#e9f4ee;color:var(--good)}
+  .meta{color:var(--muted);font-size:12px;margin:6px 0 0}
+  .fixes{list-style:none;padding:0;margin:12px 0 0}
+  .fixes li{border-top:1px solid var(--line);padding:10px 0;font-size:14px}
+  .fixes li:first-child{border-top:0}
+  .panel{border:1px solid var(--line);border-radius:12px;padding:12px;margin:12px 0 0;background:#fffdfa}
+  .panel h3{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0 0 6px}
+  .panel p{margin:0;font-size:13px;color:#3d3833}
+  .gain{float:right;font-weight:700;color:var(--good);font-size:13px}
+  .hero{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;background:#efe9e1;display:block}
+  .headline{font-size:19px;font-weight:750;margin:12px 0 6px;line-height:1.25}
+  .goal{color:var(--muted);font-size:13px;margin:0}
+  .bar{height:10px;border-radius:999px;background:#efe9e1;overflow:hidden;margin:10px 0 4px}
+  .bar span{display:block;height:100%;background:var(--good);width:0}
+  .tiers{display:flex;gap:8px;margin:12px 0 0}
+  .tier{flex:1;border:1.5px solid var(--line);border-radius:12px;padding:10px 8px;text-align:center;
+        background:#fff;font-size:13px}
+  .tier b{display:block;font-size:15px;margin-bottom:2px}
+  .tier.sel{border-color:var(--accent);box-shadow:0 0 0 2px rgba(179,64,47,.12)}
+  .tier small{color:var(--muted);font-size:11px;display:block;margin-top:3px;line-height:1.25}
+  .sponsor{border:1px dashed var(--line);border-radius:12px;padding:10px;text-align:center;
+        color:var(--muted);font-size:12px;margin-top:12px}
+  .give{width:100%;background:var(--accent);color:#fff;border:0;border-radius:12px;padding:14px;
+        font:inherit;font-weight:700;margin-top:12px}
+  h2{font-size:15px;margin:0 0 10px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  .pill{display:inline-block;font-size:11px;color:var(--muted);border:1px solid var(--line);
+        border-radius:999px;padding:3px 8px;margin:0 6px 0 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="logo">FG</div>
+    <div>
+      <h1>Fur Good Pages</h1>
+      <p class="sub">One animal → one fundraiser, in a few minutes.</p>
+    </div>
+  </header>
+
+  <form id="f" class="card" autocomplete="off">
+    <h2>1 · The animal</h2>
+    <div class="field">
+      <label for="photo">Best photo you have</label>
+      <div class="photo-drop" id="drop">
+        <div id="dropText">Tap to choose a photo from this phone</div>
+        <input type="file" id="photo" accept="image/*" style="display:none">
+      </div>
+    </div>
+    <div class="field"><label for="name">Name</label><input id="name" value="Milo" maxlength="24"></div>
+    <div class="row">
+      <div class="field"><label for="type">Species</label>
+        <select id="type"><option value="1">Dog</option><option value="0">Cat</option></select></div>
+      <div class="field"><label for="age">Age (months)</label>
+        <input id="age" type="number" inputmode="numeric" min="0" max="240" value="8"></div>
+    </div>
+    <div class="row">
+      <div class="field"><label for="vaccinated">Vaccinated</label>
+        <select id="vaccinated"><option value="1">Yes</option><option value="2">No</option><option value="3">Not sure</option></select></div>
+      <div class="field"><label for="sterilized">Neutered</label>
+        <select id="sterilized"><option value="1">Yes</option><option value="2">No</option><option value="3">Not sure</option></select></div>
+    </div>
+    <div class="row">
+      <div class="field"><label for="fee">Adoption fee (RM)</label>
+        <input id="fee" type="number" inputmode="numeric" min="0" value="0"></div>
+      <div class="field"><label for="photos">Photos on the profile</label>
+        <input id="photos" type="number" inputmode="numeric" min="0" max="20" value="1"></div>
+    </div>
+    <div class="field"><label for="desc">What should a stranger know?</label>
+      <textarea id="desc" placeholder="Found near the night market, friendly with kids, needs his second vaccination…"></textarea><p class="meta" id="descCount">0 characters</p></div>
+    <div class="row">
+      <div class="field"><label for="goal">Fundraising goal (RM)</label>
+        <input id="goal" type="number" inputmode="numeric" min="50" step="10" value="600"></div>
+    </div>
+  </form>
+
+  <section id="result" class="card score-card">
+    <h2>2 · Where this listing sits</h2>
+    <div class="score-head">
+      <div class="bandnum" id="bandnum">–</div>
+      <div><span class="band" id="band">–</span></div>
+    </div>
+    <p class="meta" id="scoreMeta"></p>
+    <p class="meta" id="rangeLine"></p>
+    <div class="panel">
+      <h3>What this score is</h3>
+      <p id="meaning">A population estimate from 14,993 listings posted by 5,595 rescuers. In this data
+      85% of rescuers adopted either almost all or almost none of their animals quickly, so the number
+      is a weak signal about one animal. It is not a prediction about your shelter, and it does not use
+      your history - there is none to use.</p>
+    </div>
+    <div class="panel">
+      <h3>Missing from this listing</h3>
+      <ul class="fixes" id="missing"></ul>
+    </div>
+  </section>
+
+  <section id="pagePreview" class="card score-card">
+    <h2>3 · The page it builds</h2>
+    <img class="hero" id="hero" alt="" style="display:none"><div class="photo-drop" id="heroPh" style="aspect-ratio:4/3;display:grid;place-items:center">Your photo becomes the hero</div>
+    <div class="headline" id="headline">—</div>
+    <p class="goal" id="goalLine"></p>
+    <div class="bar"><span id="barFill"></span></div>
+    <p class="goal" id="raised">RM 0 raised of RM 0</p>
+    <div class="tiers" id="tiers"></div>
+    <button class="give" type="button" id="give">Give RM 60 (test mode)</button>
+    <div class="sponsor" id="sponsor">Sponsor slot — empty until a local business takes the month</div>
+    <p class="meta" style="margin-top:8px">Demo photo: Karen Arnold / publicdomainpictures.net, CC0.</p>
+    <p class="meta" style="margin-top:12px"><span class="pill">model runs on this phone</span><span class="pill" id="msPill">–</span></p>
+  </section>
+</div>
+
+<div class="cta"><button type="button" id="scoreBtn">Score my page</button></div>
+<script src="app.js"></script>
+</body>
+</html>
