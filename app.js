@@ -236,8 +236,17 @@ document.getElementById('photo').addEventListener('change', e => {
   if (!file) return;
   state.photoURL = URL.createObjectURL(file);
   document.getElementById('hero').src = state.photoURL;
-  document.getElementById('drop').innerHTML = '<img src="' + state.photoURL + '" alt=""><div>Photo added — tap to change</div>';
+  document.getElementById('hero').style.display = 'block';
+  document.getElementById('heroPh').style.display = 'none';
+  /* Honest scope: the photo goes into the page preview, and it sets the photo count the model
+     reads. Photo-level scoring (what is IN the picture) is not live yet, and the page says so. */
+  const countEl = document.getElementById('photos');
+  if (!(+countEl.value >= 1)) countEl.value = 1;
+  document.getElementById('drop').innerHTML = '<img src="' + state.photoURL + '" alt="">' +
+    '<div>Photo added — it sets your photo count and the page preview. ' +
+    'Scoring what is <em>in</em> the photo is not live yet.</div>';
   document.getElementById('drop').addEventListener('click', () => document.getElementById('photo').click());
+  render();
 });
 document.getElementById('tiers').addEventListener('click', e => {
   const t = e.target.closest('.tier'); if (!t) return;
@@ -249,7 +258,7 @@ boot().then(() => {
     const hero = document.getElementById('hero');
     hero.src = 'hero.jpg'; hero.style.display = 'block';
     document.getElementById('heroPh').style.display = 'none';
-    document.getElementById('drop').innerHTML = '<img src="hero.jpg" alt=""><div>Demo photo — tap to use your own</div>';
+    document.getElementById('drop').innerHTML = '<img src="hero.jpg" alt=""><div>Demo photo — tap to add yours</div>';
     document.getElementById('drop').addEventListener('click', () => document.getElementById('photo').click());
     document.getElementById('age').value = 48;
     document.getElementById('desc').value =
