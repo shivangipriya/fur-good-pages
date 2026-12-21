@@ -119,6 +119,50 @@ function realFeatures(form) {
   return f;
 }
 
+
+/* Photo quality read, computed on the device from the image itself.
+   Deliberately classical: decode once at 128px, then cheap statistics. No model download.
+   These numbers are shown to the rescuer; they do not move the band, because the photo head
+   that would justify that is not trained yet and this page does not pretend otherwise. */
+async function photoStats(blob) {
+  const t0 = performance.now();
+  const bmp = await createImageBitmap(blob, { resizeWidth: 128, resizeHeight: 96, resizeQuality: 'medium' });
+  const tDecode = performance.now() - t0;
+  const c = document.createElement('canvas'); c.width = 128; c.height = 96;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(bmp, 0, 0, 128, 96);
+  const px = ctx.getImageData(0, 0, 128, 96).data;
+  const lum = new Float32Array(128 * 96);
+  let sum = 0, sq = 0, sat = 0;
+  for (let i = 0, k = 0; i < px.length; i += 4, k++) {
+    const r = px[i], g = px[i + 1], b = px[i + 2];
+    const v = 0.299 * r + 0.587 * g + 0.114 * b;
+    lum[k] = v; sum += v; sq += v * v;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    sat += mx === 0 ? 0 : (mx - mn) / mx;
+  }
+  const n = lum.length, mean = sum / n, sd = Math.sqrt(Math.max(0, sq / n - mean * mean));
+  // sharpness: mean absolute Laplacian on luminance, normalised by contrast
+  let lap = 0, cnt = 0, edgeCentre = 0, cCnt = 0, edgeBorder = 0, bCnt = 0;
+  for (let y = 1; y < 95; y++) {
+    for (let x = 1; x < 127; x++) {
+      const i = y * 128 + x;
+      const L = 4 * lum[i] - lum[i - 1] - lum[i + 1] - lum[i - 128] - lum[i + 128];
+      lap += Math.abs(L); cnt++;
+      const inCentre = x > 32 && x < 96 && y > 24 && y < 72;
+      if (inCentre) { edgeCentre += Math.abs(L); cCnt++; } else { edgeBorder += Math.abs(L); bCnt++; }
+    }
+  }
+  const sharp = lap / cnt / (sd + 1e-6);
+  const subject = (edgeCentre / Math.max(cCnt, 1)) / ((edgeBorder / Math.max(bCnt, 1)) + 1e-6);
+  return {
+    brightness: mean, contrast: sd, saturation: (sat / n) * 100,
+    sharpness: sharp, subject_ratio: subject,
+    ms_decode: tDecode, ms_total: performance.now() - t0,
+  };
+}
+window.__photoStats = photoStats;
+
 function setDrop(src, text) {
   const img = document.getElementById('dropImg'), tx = document.getElementById('dropText');
   if (src) { img.src = src; img.style.display = 'block'; } else { img.style.display = 'none'; }
@@ -248,9 +292,21 @@ document.getElementById('photo').addEventListener('change', e => {
      reads. Photo-level scoring (what is IN the picture) is not live yet, and the page says so. */
   const countEl = document.getElementById('photos');
   if (!(+countEl.value >= 1)) countEl.value = 1;
-  setDrop(state.photoURL, 'Photo added — it sets your photo count and the page preview. ' +
-    'Scoring what is in the photo is not live yet.');
+  setDrop(state.photoURL, 'Reading the photo…');
   render();
+  photoStats(file).then(st => {
+    state.photo = st;
+    const q = [];
+    if (st.sharpness < 0.30) q.push('looks soft — hold the phone steady and tap to focus');
+    if (st.brightness < 70) q.push('quite dark — shoot in daylight or near a window');
+    if (st.contrast < 20) q.push('flat light — a plain background helps the animal stand out');
+    if (st.subject_ratio < 0.8) q.push('the animal is small in frame — get closer');
+    const line = q.length ? q.slice(0, 2).join('; ') : 'sharp, evenly lit and well framed';
+    setDrop(state.photoURL, 'Photo added. Read on this device: ' + line + '. ' +
+      'This does not change the band yet — the photo model is not trained.');
+    document.getElementById('msPill').textContent = state.model.nTrees + ' trees · ' +
+      (state.model.bytes / 1024).toFixed(0) + ' KB · photo read ' + st.ms_total.toFixed(0) + ' ms';
+  }).catch(() => setDrop(state.photoURL, 'Photo added, but it could not be read.'));
 });
 document.getElementById('tiers').addEventListener('click', e => {
   const t = e.target.closest('.tier'); if (!t) return;
