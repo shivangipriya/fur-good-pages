@@ -119,6 +119,12 @@ function realFeatures(form) {
   return f;
 }
 
+function setDrop(src, text) {
+  const img = document.getElementById('dropImg'), tx = document.getElementById('dropText');
+  if (src) { img.src = src; img.style.display = 'block'; } else { img.style.display = 'none'; }
+  tx.textContent = text;
+}
+
 function readForm() {
   const g = id => document.getElementById(id);
   const desc = g('desc').value.trim();
@@ -242,10 +248,8 @@ document.getElementById('photo').addEventListener('change', e => {
      reads. Photo-level scoring (what is IN the picture) is not live yet, and the page says so. */
   const countEl = document.getElementById('photos');
   if (!(+countEl.value >= 1)) countEl.value = 1;
-  document.getElementById('drop').innerHTML = '<img src="' + state.photoURL + '" alt="">' +
-    '<div>Photo added — it sets your photo count and the page preview. ' +
-    'Scoring what is <em>in</em> the photo is not live yet.</div>';
-  document.getElementById('drop').addEventListener('click', () => document.getElementById('photo').click());
+  setDrop(state.photoURL, 'Photo added — it sets your photo count and the page preview. ' +
+    'Scoring what is in the photo is not live yet.');
   render();
 });
 document.getElementById('tiers').addEventListener('click', e => {
@@ -258,7 +262,7 @@ boot().then(() => {
     const hero = document.getElementById('hero');
     hero.src = 'hero.jpg'; hero.style.display = 'block';
     document.getElementById('heroPh').style.display = 'none';
-    document.getElementById('drop').innerHTML = '<img src="hero.jpg" alt=""><div>Demo photo — tap to add yours</div>';
+    setDrop('hero.jpg', 'Demo photo — tap to add yours');
     document.getElementById('drop').addEventListener('click', () => document.getElementById('photo').click());
     document.getElementById('age').value = 48;
     document.getElementById('desc').value =
